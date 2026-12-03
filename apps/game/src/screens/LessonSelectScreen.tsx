@@ -10,6 +10,7 @@ import { LESSONS, type LessonDefinition } from '@cozybridge/content';
 import { getCompletedLessonIds } from '../utils/lesson-progress';
 import { resolveEffectiveStorageScope } from '../utils/user-storage';
 import { StageTerrainPreviewSvg } from '../components/ui/BridgePreviewSvg';
+import { AudioControl } from '../components/ui/AudioControl';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import {
   ArrowLeftIcon,
@@ -87,6 +88,7 @@ export function LessonSelectScreen({
               완료 {completedCount} / {LESSONS.length}교시
             </span>
           </div>
+          <AudioControl />
           <ThemeSwitcher />
         </div>
       </header>

@@ -49,7 +49,9 @@ import {
   type BridgeHubTab,
 } from '../components/BridgeHubModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AudioControl } from '../components/ui/AudioControl';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
+import { useAudio } from '../audio/AudioContext';
 import { appAuthService, appAuthUseCase } from '../utils/auth-client';
 import { markLessonCompleted } from '../utils/lesson-progress';
 import {
@@ -250,6 +252,15 @@ export function BuildScreen({
 
   // 시뮬레이션 상태
   const [isSimulating, setIsSimulating] = useState(false);
+  const { setSimulating, playSfx } = useAudio();
+
+  useEffect(() => {
+    setSimulating(isSimulating);
+  }, [isSimulating, setSimulating]);
+
+  useEffect(() => {
+    return () => setSimulating(false);
+  }, [setSimulating]);
   const [simStatus, setSimStatus] = useState<'success' | 'failure' | null>(
     null,
   );
@@ -635,6 +646,7 @@ export function BuildScreen({
   // 막대 생성 콜백
   const handleMemberCreated = useCallback(
     (member: MemberData, _cost: number) => {
+      playSfx('place');
       syncStatsFromScene();
       commandHistoryRef.current.push({
         type: 'ADD_MEMBER',
@@ -643,12 +655,13 @@ export function BuildScreen({
       syncHistoryFlags();
       void handleSave(false);
     },
-    [handleSave, syncHistoryFlags, syncStatsFromScene],
+    [handleSave, playSfx, syncHistoryFlags, syncStatsFromScene],
   );
 
   // 막대 삭제 콜백
   const handleMemberDeleted = useCallback(
     (member: MemberData, _cost: number) => {
+      playSfx('delete');
       syncStatsFromScene();
       commandHistoryRef.current.push({
         type: 'DELETE_MEMBER',
@@ -657,7 +670,7 @@ export function BuildScreen({
       syncHistoryFlags();
       void handleSave(false);
     },
-    [handleSave, syncHistoryFlags, syncStatsFromScene],
+    [handleSave, playSfx, syncHistoryFlags, syncStatsFromScene],
   );
 
   // CommandHistory 적용 헬퍼 (Undo / Redo 공통)
@@ -665,6 +678,7 @@ export function BuildScreen({
     (command: EditCommand, isUndo: boolean) => {
       const scene = canvasRef.current?.getScene();
       if (!scene) return;
+      playSfx('undo');
       const current = scene.getCurrentDesignData();
       let nextMembers = [...current.members];
 
@@ -689,7 +703,7 @@ export function BuildScreen({
       loadMembersIntoScene(nextMembers);
       void handleSave(false);
     },
-    [handleSave, loadMembersIntoScene, lockedMemberIds],
+    [handleSave, loadMembersIntoScene, lockedMemberIds, playSfx],
   );
 
   const handleUndo = useCallback(() => {
@@ -714,6 +728,7 @@ export function BuildScreen({
     ).length;
     if (erasableCount === 0) return;
 
+    playSfx('clear');
     commandHistoryRef.current.push({
       type: 'CLEAR_ALL',
       previousMembers: prevMembers,
@@ -723,7 +738,7 @@ export function BuildScreen({
     recomputeStatsFromMembers(afterMembers);
     syncHistoryFlags();
     void handleSave(false);
-  }, [handleSave, lockedMemberIds, recomputeStatsFromMembers, syncHistoryFlags]);
+  }, [handleSave, lockedMemberIds, playSfx, recomputeStatsFromMembers, syncHistoryFlags]);
 
   // 시뮬레이션 멈추기 / 편집 복귀
   const handleStopSimulation = useCallback(() => {
@@ -750,6 +765,7 @@ export function BuildScreen({
 
     const design = buildCurrentDesign();
     if (!design || design.members.size === 0) {
+      playSfx('notice');
       setNoticeModal({
         title: '먼저 다리 막대를 이어 주세요!',
         description:
@@ -759,6 +775,7 @@ export function BuildScreen({
     }
 
     if ((mode === 'stage' || mode === 'lesson') && isOverBudget) {
+      playSfx('notice');
       setNoticeModal({
         title: '쓸 수 있는 돈을 넘었어요!',
         description:
@@ -768,12 +785,14 @@ export function BuildScreen({
     }
 
     engineRef.current.initialize(design, currentLevel);
+    playSfx('truck-start');
     setIsSimulating(true);
     scene.setSimulating(true);
 
     const FIXED_DT = 1 / 60;
     let prevFrame = engineRef.current.getCurrentFrame();
     let currFrame = prevFrame;
+    let prevBrokenCount = currFrame.brokenMemberIds?.size ?? 0;
     // 출발 버튼 클릭 즉시 t=0 프레임을 그려 대기 트럭과 시뮬레이션 트럭 사이 1프레임 깜빡임 제거
     scene.renderSimulationFrame(currFrame);
 
@@ -793,6 +812,12 @@ export function BuildScreen({
         currFrame = engineRef.current.step(FIXED_DT);
         accumulator -= FIXED_DT;
 
+        const brokenCount = currFrame.brokenMemberIds?.size ?? 0;
+        if (brokenCount > prevBrokenCount) {
+          prevBrokenCount = brokenCount;
+          playSfx('snap');
+        }
+
         const stepStatus = engineRef.current.getStatus();
         if (stepStatus === 'success' || stepStatus === 'failure') {
           terminalStatus = stepStatus;
@@ -802,6 +827,7 @@ export function BuildScreen({
 
       if (terminalStatus === 'success') {
         scene.renderSimulationFrame(currFrame);
+        playSfx('success');
         setIsSimulating(false);
         setSimStatus('success');
         setFailureReport(null);
@@ -822,6 +848,7 @@ export function BuildScreen({
 
       if (terminalStatus === 'failure') {
         scene.renderSimulationFrame(currFrame);
+        playSfx('failure');
         setIsSimulating(false);
         setSimStatus('failure');
         setFailureReport(engineRef.current.getFailureReport());
@@ -849,6 +876,7 @@ export function BuildScreen({
     isOverBudget,
     isSimulating,
     mode,
+    playSfx,
     progressUseCase,
     totalCost,
   ]);
@@ -960,7 +988,10 @@ export function BuildScreen({
                 <ArrowLeftIcon size={14} />
                 <span>{mode === 'lesson' ? '교실 목록' : '나가기'}</span>
               </button>
-              <ThemeSwitcher compact />
+              <div className="flex items-center gap-1.5">
+                <AudioControl compact />
+                <ThemeSwitcher compact />
+              </div>
             </div>
 
             <div className="px-0.5">

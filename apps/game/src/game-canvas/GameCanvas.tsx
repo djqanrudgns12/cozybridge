@@ -5,11 +5,14 @@ import {
   forwardRef,
   useImperativeHandle,
 } from 'react';
+import { Button, Radio, RadioGroup, Switch } from '@headlessui/react';
 import type { LessonGuideSegment, LevelDefinition } from '@cozybridge/content';
 import { useTheme } from '../styles/ThemeContext';
 import {
   createGameCanvas,
   BuildScene,
+  type CameraMode,
+  type GameCanvasController,
   type PreviewOverlayInfo,
 } from './build-scene';
 import type { MemberData } from './command-history';
@@ -42,6 +45,11 @@ interface GameCanvasProps {
   onMemberDeleted?: (member: MemberData, cost: number) => void;
 }
 
+const CAMERA_MODE_OPTIONS: ReadonlyArray<{ id: CameraMode; label: string }> = [
+  { id: 'build', label: '정면 뷰' },
+  { id: 'iso3d', label: '3D 쿼터뷰' },
+];
+
 export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
   function GameCanvas(
     {
@@ -60,54 +68,43 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
   ) {
     const { theme } = useTheme();
     const containerRef = useRef<HTMLDivElement>(null);
-    const gameRef = useRef<Phaser.Game | null>(null);
+    const controllerRef = useRef<GameCanvasController | null>(null);
 
     const [preview, setPreview] = useState<PreviewOverlayInfo | null>(null);
     const [warningMsg, setWarningMsg] = useState<string | null>(null);
+    const [cameraMode, setCameraMode] = useState<CameraMode>('build');
+    const [showGrid, setShowGrid] = useState<boolean>(true);
+    const [orbitLockMode, setOrbitLockMode] = useState<boolean>(false);
 
     // 최신 콜백 참조 유지 (씬 재생성 방지)
     const callbacksRef = useRef({ onMemberCreated, onMemberDeleted });
     callbacksRef.current = { onMemberCreated, onMemberDeleted };
 
     useImperativeHandle(ref, () => ({
-      getScene: () => {
-        if (!gameRef.current) return null;
-        return gameRef.current.scene.getScene('BuildScene') as BuildScene;
-      },
+      getScene: () => controllerRef.current?.scene ?? null,
       loadDesignData: (nodes, members) => {
-        const scene = gameRef.current?.scene.getScene('BuildScene') as
-          | BuildScene
-          | undefined;
-        scene?.loadDesignData(nodes, members);
+        controllerRef.current?.scene.loadDesignData(nodes, members);
       },
       setActiveTool: (tool) => {
-        const scene = gameRef.current?.scene.getScene('BuildScene') as
-          | BuildScene
-          | undefined;
-        scene?.setActiveTool(tool);
+        controllerRef.current?.scene.setActiveTool(tool);
       },
       setLessonGuide: (guides, show) => {
-        const scene = gameRef.current?.scene.getScene('BuildScene') as
-          | BuildScene
-          | undefined;
-        scene?.setLessonGuide(guides, show);
+        controllerRef.current?.scene.setLessonGuide(guides, show);
       },
       setLockedMemberIds: (ids) => {
-        const scene = gameRef.current?.scene.getScene('BuildScene') as
-          | BuildScene
-          | undefined;
-        scene?.setLockedMemberIds(ids);
+        controllerRef.current?.scene.setLockedMemberIds(ids);
       },
     }));
 
     useEffect(() => {
       if (!containerRef.current) return;
 
-      if (gameRef.current) {
-        gameRef.current.destroy(true);
+      if (controllerRef.current) {
+        controllerRef.current.destroy();
+        controllerRef.current = null;
       }
 
-      const game = createGameCanvas({
+      const controller = createGameCanvas({
         parent: containerRef.current,
         level,
         theme,
@@ -128,48 +125,73 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
             setWarningMsg((prev) => (prev === msg ? null : prev));
           }, 2200);
         },
+        onCameraModeChange: (mode) => setCameraMode(mode),
+        onGridVisibilityChange: (visible) => setShowGrid(visible),
+        onOrbitLockModeChange: (enabled) => setOrbitLockMode(enabled),
       });
 
-      gameRef.current = game;
+      controllerRef.current = controller;
+      setCameraMode('build');
+      setShowGrid(true);
+      setOrbitLockMode(false);
 
       return () => {
-        game.destroy(true);
-        gameRef.current = null;
+        controller.destroy();
+        controllerRef.current = null;
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [level?.id, gridConfig.width, gridConfig.height, gridConfig.cellSize]);
 
-    // 테마 전환 시 기존 건설 데이터를 잃지 않고 모눈 스케치북 색상만 즉시 변경
+    // 테마 전환 시 기존 건설 데이터를 잃지 않고 3D 환경/색상 즉시 변경
     useEffect(() => {
-      const scene = gameRef.current?.scene.getScene('BuildScene') as
-        | BuildScene
-        | undefined;
-      scene?.setTheme(theme);
+      controllerRef.current?.scene.setTheme(theme);
     }, [theme]);
 
     // 수업 모드 가이드 표시 토글 즉시 반영
     useEffect(() => {
-      const scene = gameRef.current?.scene.getScene('BuildScene') as
-        | BuildScene
-        | undefined;
-      scene?.setLessonGuide(lessonGuides ?? [], showLessonGuide);
+      controllerRef.current?.scene.setLessonGuide(
+        lessonGuides ?? [],
+        showLessonGuide,
+      );
     }, [lessonGuides, showLessonGuide]);
 
     useEffect(() => {
       if (!lockedMemberIds) return;
-      const scene = gameRef.current?.scene.getScene('BuildScene') as
-        | BuildScene
-        | undefined;
-      scene?.setLockedMemberIds(lockedMemberIds);
+      controllerRef.current?.scene.setLockedMemberIds(lockedMemberIds);
     }, [lockedMemberIds]);
+
+    const handleCameraModeChange = (mode: CameraMode) => {
+      setCameraMode(mode);
+      controllerRef.current?.scene.setCameraMode(mode);
+    };
+
+    const handleResetCamera = () => {
+      controllerRef.current?.scene.resetCamera();
+    };
+
+    const handleToggleGrid = (next: boolean) => {
+      setShowGrid(next);
+      controllerRef.current?.scene.setShowGrid(next);
+    };
+
+    const handleToggleOrbitLock = (next: boolean) => {
+      setOrbitLockMode(next);
+      controllerRef.current?.scene.setOrbitLockMode(next);
+    };
+
+    const handleStepRotate = (deltaDeg: number) => {
+      controllerRef.current?.scene.rotateBy((deltaDeg * Math.PI) / 180, 0);
+    };
 
     return (
       <div className="relative h-full w-full overflow-hidden bg-craft-paper">
-        {/* Phaser 캔버스 마운트 영역 */}
+        {/* Three.js 3D 캔버스 마운트 영역 */}
         <div
           ref={containerRef}
-          className="absolute inset-0"
-          style={{ cursor: 'crosshair' }}
+          className="absolute inset-0 select-none"
+          style={{
+            cursor: isSimulating || orbitLockMode ? 'grab' : 'crosshair',
+          }}
         />
 
         {/* 깨짐 없는 HTML 플로팅 길이 · 비용 미리보기 배지 */}
@@ -200,8 +222,8 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
           </div>
         )}
 
-        {/* 좌하단 미니멀 모눈 범례 캡슐 */}
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-3 rounded-full bg-craft-surface/92 border border-craft-border px-4 py-2 text-xs font-bold text-craft-muted shadow-xs">
+        {/* 좌하단 미니멀 범례 캡슐 */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-3 rounded-full bg-craft-surface/92 border border-craft-border px-4 py-2 text-xs font-bold text-craft-muted shadow-xs backdrop-blur-xs">
           <span className="flex items-center gap-1.5 text-craft-ink">
             <span className="h-2.5 w-2.5 rounded-full bg-craft-amber" />
             고정 핀
@@ -219,6 +241,103 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
             <span className="h-2.5 w-2.5 rounded-full bg-craft-danger" />
             위험
           </span>
+        </div>
+
+        {/* 우하단 3D 카메라 시점 컨트롤 & 360° 회전 조작 (Tailwind + Headless UI) */}
+        <div className="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-1.5">
+          {/* 1행: 45° 좌/우 360° 회전 + 시점 프리셋 */}
+          <div className="flex items-center gap-1 rounded-full bg-craft-surface/92 border border-craft-border p-1 shadow-sm backdrop-blur-xs">
+            <Button
+              type="button"
+              onClick={() => handleStepRotate(-45)}
+              title="왼쪽으로 45° 회전"
+              aria-label="왼쪽으로 45° 회전"
+              className="cursor-pointer rounded-full px-2 py-1 text-xs font-extrabold text-craft-ink hover:bg-craft-subtle/70 transition-colors focus:outline-none"
+            >
+              ↺
+            </Button>
+
+            <RadioGroup
+              value={cameraMode}
+              onChange={handleCameraModeChange}
+              aria-label="3D 카메라 시점 선택"
+              className="flex items-center gap-1"
+            >
+              {CAMERA_MODE_OPTIONS.map((opt) => (
+                <Radio
+                  key={opt.id}
+                  value={opt.id}
+                  className={({ checked }) =>
+                    `cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors focus:outline-none ${
+                      checked
+                        ? 'bg-craft-primary text-white shadow-xs'
+                        : 'text-craft-ink hover:bg-craft-subtle/70'
+                    }`
+                  }
+                >
+                  {opt.label}
+                </Radio>
+              ))}
+            </RadioGroup>
+
+            <Button
+              type="button"
+              onClick={() => handleStepRotate(45)}
+              title="오른쪽으로 45° 회전"
+              aria-label="오른쪽으로 45° 회전"
+              className="cursor-pointer rounded-full px-2 py-1 text-xs font-extrabold text-craft-ink hover:bg-craft-subtle/70 transition-colors focus:outline-none"
+            >
+              ↻
+            </Button>
+          </div>
+
+          {/* 2행: 360° 드래그 회전 모드 · 격자 토글 · 시점 초기화 */}
+          <div className="flex items-center gap-1 rounded-full bg-craft-surface/92 border border-craft-border p-1 shadow-sm backdrop-blur-xs">
+            <Switch
+              checked={orbitLockMode}
+              onChange={handleToggleOrbitLock}
+              title="좌클릭 드래그로 편하게 360° 회전하기"
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold transition-colors focus:outline-none ${
+                orbitLockMode
+                  ? 'bg-craft-primary text-white shadow-xs'
+                  : 'text-craft-ink hover:bg-craft-subtle/70'
+              }`}
+            >
+              360° 회전
+            </Switch>
+
+            <span className="h-3.5 w-px bg-craft-border-strong" />
+
+            <Switch
+              checked={showGrid}
+              onChange={handleToggleGrid}
+              title="모눈 격자 켜기/끄기"
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold transition-colors focus:outline-none ${
+                showGrid
+                  ? 'bg-craft-subtle text-craft-ink'
+                  : 'text-craft-muted hover:bg-craft-subtle/60 hover:text-craft-ink'
+              }`}
+            >
+              격자
+            </Switch>
+
+            <span className="h-3.5 w-px bg-craft-border-strong" />
+
+            <Button
+              type="button"
+              onClick={handleResetCamera}
+              title="시점 초기화"
+              className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold text-craft-muted hover:bg-craft-subtle/70 hover:text-craft-ink transition-colors focus:outline-none"
+            >
+              초기화
+            </Button>
+          </div>
+
+          <div className="pointer-events-none hidden sm:block rounded-full bg-craft-surface/85 border border-craft-border px-3 py-1 text-[11px] font-semibold text-craft-muted shadow-xs backdrop-blur-xs">
+            {orbitLockMode
+              ? '좌클릭 드래그: 360° 회전 · 휠: 줌 · 다시 건설하려면 도구 선택'
+              : '우클릭/빈공간 드래그 · 방향키: 360° 회전 · 휠: 줌'}
+          </div>
         </div>
       </div>
     );

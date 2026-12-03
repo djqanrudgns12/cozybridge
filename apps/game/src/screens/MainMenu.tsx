@@ -10,6 +10,7 @@ import {
   BridgeHubModal,
   type BridgeHubTab,
 } from '../components/BridgeHubModal';
+import { AudioControl } from '../components/ui/AudioControl';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import { appAuthUseCase } from '../utils/auth-client';
 import { getCompletedLessonIds } from '../utils/lesson-progress';
@@ -201,6 +202,7 @@ export function MainMenu({
         </div>
 
         <div className="flex items-center gap-2.5">
+          <AudioControl />
           <ThemeSwitcher />
 
           {session ? (

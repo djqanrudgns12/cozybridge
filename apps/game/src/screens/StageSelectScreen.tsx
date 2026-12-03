@@ -11,6 +11,7 @@ import type { LevelItemView } from '@cozybridge/application';
 import { LevelProgressUseCase } from '@cozybridge/application';
 import { IndexedDbLevelProgressRepository } from '@cozybridge/infrastructure';
 import { StageTerrainPreviewSvg } from '../components/ui/BridgePreviewSvg';
+import { AudioControl } from '../components/ui/AudioControl';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import {
   getUserDatabase,
@@ -202,6 +203,7 @@ export function StageSelectScreen({
               </span>
             </div>
           )}
+          <AudioControl />
           <ThemeSwitcher />
         </div>
       </header>

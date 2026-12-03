@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { AudioProvider } from './audio/AudioContext';
 import { ThemeProvider } from './styles/ThemeContext';
 import './styles/globals.css';
 
@@ -12,7 +13,9 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider>
-      <App />
+      <AudioProvider>
+        <App />
+      </AudioProvider>
     </ThemeProvider>
   </StrictMode>,
 );

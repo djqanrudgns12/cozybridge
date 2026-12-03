@@ -13,16 +13,16 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@headlessui/react": "^2.2.4",
     "@cozybridge/application": "workspace:*",
     "@cozybridge/content": "workspace:*",
     "@cozybridge/domain": "workspace:*",
     "@cozybridge/infrastructure": "workspace:*",
     "@cozybridge/simulation": "workspace:*",
+    "@headlessui/react": "^2.2.4",
     "matter-js": "^0.20.0",
-    "phaser": "^4.2.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.8",
@@ -31,6 +31,7 @@
     "@types/matter-js": "^0.19.7",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.5.2",
     "autoprefixer": "^10.4.21",
     "jsdom": "^30.1.3",
