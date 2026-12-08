@@ -11,8 +11,10 @@ import type { LevelItemView } from '@cozybridge/application';
 import { LevelProgressUseCase } from '@cozybridge/application';
 import { IndexedDbLevelProgressRepository } from '@cozybridge/infrastructure';
 import { StageTerrainPreviewSvg } from '../components/ui/BridgePreviewSvg';
+import { SceneryGalleryModal } from '../components/SceneryGalleryModal';
 import { AudioControl } from '../components/ui/AudioControl';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
+import { getSceneryPresetForLevel } from '../game-canvas';
 import {
   getUserDatabase,
   resolveEffectiveStorageScope,
@@ -88,6 +90,7 @@ export function StageSelectScreen({
   const [levelItems, setLevelItems] = useState<LevelItemView[]>([]);
   const [selectedId, setSelectedId] = useState<string>('level-001');
   const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
+  const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const activeScope = resolveEffectiveStorageScope(currentUserId);
 
@@ -187,6 +190,13 @@ export function StageSelectScreen({
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsGalleryOpen(true)}
+            className="rounded-full border-[1.5px] border-craft-border-strong bg-craft-bg px-3.5 py-1.5 text-xs font-extrabold text-craft-ink hover:bg-craft-subtle transition-colors cursor-pointer"
+          >
+            풍경 시안 22종
+          </button>
           {levelItems.length > 0 && (
             <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-craft-sage-soft border border-craft-sage/35 px-3.5 py-1.5 text-xs font-extrabold text-craft-sage">
               <CheckCircleIcon size={14} />
@@ -258,6 +268,7 @@ export function StageSelectScreen({
                             item.level.id === selectedItem?.level.id;
                           const stepLabel = String(stepNumber).padStart(2, '0');
                           const maxLen = item.level.maxMemberLength ?? 6;
+                          const itemScenery = getSceneryPresetForLevel(item.level.id);
 
                           return (
                             <button
@@ -290,6 +301,9 @@ export function StageSelectScreen({
                                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-craft-muted">
                                     <span>
                                       ₩{item.level.budget.toLocaleString()}
+                                    </span>
+                                    <span className="rounded-md bg-craft-subtle px-1.5 py-0.5 text-[11px] font-bold text-craft-ink">
+                                      {itemScenery.categoryLabel}
                                     </span>
                                     {maxLen < 6 && (
                                       <span className="rounded-md bg-craft-amber-soft px-1.5 py-0.5 text-[11px] font-extrabold text-craft-amber">
@@ -342,6 +356,9 @@ export function StageSelectScreen({
                               </span>
                               <span className="rounded-full bg-craft-subtle px-3 py-1 text-xs font-extrabold text-craft-ink">
                                 {getChapterBadgeLabel(selectedIndex + 1)}
+                              </span>
+                              <span className="rounded-full bg-craft-bg border border-craft-border px-3 py-1 text-xs font-bold text-craft-muted">
+                                {getSceneryPresetForLevel(selectedItem.level.id).name}
                               </span>
                             </div>
                             <span className="text-xs font-bold text-craft-muted">
@@ -426,6 +443,16 @@ export function StageSelectScreen({
           )}
         </div>
       </main>
+
+      <SceneryGalleryModal
+        isOpen={isGalleryOpen}
+        selectedLevelId={selectedId}
+        onSelectPresetLevel={(levelId) => {
+          setActiveTabIndex(0);
+          setSelectedId(levelId);
+        }}
+        onClose={() => setIsGalleryOpen(false)}
+      />
     </div>
   );
 }

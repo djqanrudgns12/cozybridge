@@ -77,7 +77,7 @@ export function buildGrid3D(
   const minorMat = new THREE.LineBasicMaterial({
     color: envPal.gridLine,
     transparent: true,
-    opacity: envPal.isNight ? 0.16 : 0.11,
+    opacity: envPal.isNight ? 0.16 : 0.13,
     depthWrite: false,
   });
   group.add(new THREE.LineSegments(minorGeo, minorMat));
@@ -90,12 +90,12 @@ export function buildGrid3D(
   const majorMat = new THREE.LineBasicMaterial({
     color: envPal.gridLine,
     transparent: true,
-    opacity: envPal.isNight ? 0.32 : 0.26,
+    opacity: envPal.isNight ? 0.3 : 0.24,
     depthWrite: false,
   });
   group.add(new THREE.LineSegments(majorGeo, majorMat));
 
-  // 부드러운 원형 스냅 도트 (네모 픽셀 제거)
+  // 부드러운 원형 스냅 도트 (눈이 편안한 크기와 대비)
   const dotPositions: number[] = [];
   for (let x = 0; x <= width; x++) {
     for (let y = 0; y <= height; y++) {
@@ -112,11 +112,11 @@ export function buildGrid3D(
   const dotMat = new THREE.PointsMaterial({
     color: envPal.gridDot,
     map: circleTex ?? undefined,
-    size: circleTex ? 6.5 : 4.0,
+    size: circleTex ? 5.0 : 3.2,
     sizeAttenuation: false,
     transparent: true,
     alphaTest: circleTex ? 0.15 : 0,
-    opacity: envPal.isNight ? 0.72 : 0.78,
+    opacity: envPal.isNight ? 0.65 : 0.68,
     depthWrite: false,
   });
   group.add(new THREE.Points(dotGeo, dotMat));

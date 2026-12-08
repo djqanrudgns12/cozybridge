@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { BridgeDesign } from '@cozybridge/domain';
 import type { LevelDefinition } from '@cozybridge/content';
-import { StagePreview3D } from '../../game-canvas';
+import {
+  getSceneryPresetForLevel,
+  StagePreview3D,
+} from '../../game-canvas';
 import { useTheme } from '../../styles/ThemeContext';
 
 /**
@@ -61,13 +64,22 @@ export function StageTerrainPreviewSvg({
     previewRef.current?.setTheme(theme);
   }, [theme]);
 
-  // WebGL 폴백 SVG용 계곡 수면 높이 계산
+  // WebGL 폴백 SVG용 계곡 수면 높이 & 풍경 팔레트 계산
+  const preset = getSceneryPresetForLevel(level.id);
   const maxTerrainY = level.terrain.reduce(
     (acc, t) => Math.max(acc, t.y),
     height,
   );
   const waterScreenY = toY(maxTerrainY - 0.55);
   const isNight = theme === 'night';
+  const toCssHex = (num: number) => `#${num.toString(16).padStart(6, '0')}`;
+  const skyTopHex = isNight ? '#070e1f' : toCssHex(preset.palette.skyTop);
+  const skyMidHex = isNight ? '#16294b' : toCssHex(preset.palette.skyMid);
+  const skyHorizonHex = isNight ? '#223863' : toCssHex(preset.palette.skyHorizon);
+  const floorHex = isNight ? '#10243a' : toCssHex(preset.palette.waterColor);
+  const backdropHex = isNight ? '#1d2d44' : toCssHex(preset.palette.backdropMain);
+  const cliffHex = isNight ? '#2a313d' : toCssHex(preset.palette.cliffMain);
+  const grassHex = isNight ? '#283c2a' : toCssHex(preset.palette.grassTop);
 
   return (
     <div
@@ -88,46 +100,26 @@ export function StageTerrainPreviewSvg({
         >
           <defs>
             <linearGradient id={`sky-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor={isNight ? '#070e1f' : '#4a90d9'}
-              />
-              <stop
-                offset="65%"
-                stopColor={isNight ? '#16294b' : '#b7dbf7'}
-              />
-              <stop
-                offset="100%"
-                stopColor={isNight ? '#223863' : '#e2f1fc'}
-              />
+              <stop offset="0%" stopColor={skyTopHex} />
+              <stop offset="65%" stopColor={skyMidHex} />
+              <stop offset="100%" stopColor={skyHorizonHex} />
             </linearGradient>
             <linearGradient id={`water-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor={isNight ? '#15304d' : '#256078'}
-              />
-              <stop
-                offset="100%"
-                stopColor={isNight ? '#0b192b' : '#133a4a'}
-              />
+              <stop offset="0%" stopColor={floorHex} />
+              <stop offset="100%" stopColor={isNight ? '#0b192b' : floorHex} />
             </linearGradient>
           </defs>
 
           <rect x="0" y="0" width={vbW} height={vbH} fill={`url(#sky-${gradId})`} />
 
-          {/* 원경 알프스 설산 실루엣 */}
+          {/* 원경 실루엣 */}
           <polygon
             points={`0,${waterScreenY} ${vbW * 0.18},${vbH * 0.34} ${vbW * 0.36},${vbH * 0.48} ${vbW * 0.54},${vbH * 0.24} ${vbW * 0.72},${vbH * 0.42} ${vbW * 0.88},${vbH * 0.30} ${vbW},${waterScreenY}`}
-            fill={isNight ? '#1d2d44' : '#6b8299'}
+            fill={backdropHex}
             opacity="0.72"
           />
-          <polygon
-            points={`${vbW * 0.50},${vbH * 0.29} ${vbW * 0.54},${vbH * 0.24} ${vbW * 0.58},${vbH * 0.30} ${vbW * 0.54},${vbH * 0.28}`}
-            fill={isNight ? '#cbd5e1' : '#f8fafc'}
-            opacity="0.85"
-          />
 
-          {/* 푸른 강물 수면 */}
+          {/* 하부 수면 / 도로 / 철로 / 협곡 바닥 */}
           <rect
             x="0"
             y={waterScreenY}
@@ -136,7 +128,7 @@ export function StageTerrainPreviewSvg({
             fill={`url(#water-${gradId})`}
           />
 
-          {/* 현실 지형 단면 (화강암 절벽 + 초원 상단 + 아스팔트 도로) */}
+          {/* 지형 단면 */}
           {level.terrain.map((tile, idx) => (
             <g key={`tile-${idx}`}>
               <rect
@@ -144,14 +136,14 @@ export function StageTerrainPreviewSvg({
                 y={toY(tile.y)}
                 width={10.4}
                 height={vbH - toY(tile.y)}
-                fill={isNight ? '#2a313d' : '#686259'}
+                fill={cliffHex}
               />
               <rect
                 x={toX(tile.x) - 5}
                 y={toY(tile.y)}
                 width={10.4}
                 height={3.2}
-                fill={isNight ? '#283c2a' : '#4f6d3b'}
+                fill={grassHex}
               />
               <line
                 x1={toX(tile.x) - 5}
@@ -199,6 +191,11 @@ export function StageTerrainPreviewSvg({
           ))}
         </svg>
       )}
+
+      {/* 좌상단 풍경 테마 배지 */}
+      <div className="pointer-events-none absolute top-3 left-3 rounded-full bg-craft-surface/90 border border-craft-border px-2.5 py-1 text-[11px] font-extrabold text-craft-ink shadow-xs backdrop-blur-xs">
+        {String(preset.stepNumber).padStart(2, '0')} · {preset.name}
+      </div>
 
       {/* 좌하단 거리 안내 캡슐 */}
       {gapCells > 0 && (

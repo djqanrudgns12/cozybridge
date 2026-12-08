@@ -4,7 +4,6 @@ import { computeInitialTruckSpawn } from '@cozybridge/simulation';
 import type { ThemeId } from '../styles/design-tokens';
 import {
   buildLowPolyEnvironment,
-  ENV_3D_PALETTES,
   type LowPolyEnvironmentHandle,
 } from './lowpoly-environment';
 import {
@@ -97,7 +96,7 @@ export class StagePreview3D {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.92;
+      renderer.toneMappingExposure = 0.86;
 
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
@@ -183,7 +182,6 @@ export class StagePreview3D {
   private rebuildScene() {
     this.disposeSceneObjects();
 
-    const envPal = ENV_3D_PALETTES[this.themeId] ?? ENV_3D_PALETTES.craft;
     const gridConfig = this.level.gridConfig;
 
     // 1. 실사 3D 환경
@@ -220,19 +218,22 @@ export class StagePreview3D {
       }
     }
 
-    // 3. 안개 & 조명
-    this.scene.fog = new THREE.Fog(envPal.fogColor, 78, 280);
-    this.ambientLight.color.setHex(envPal.ambientColor);
-    this.ambientLight.intensity = envPal.ambientIntensity;
-    this.hemiLight.color.setHex(envPal.hemiSky);
-    this.hemiLight.groundColor.setHex(envPal.hemiGround);
-    this.hemiLight.intensity = envPal.isNight ? 0.5 : 0.65;
+    // 3. 안개 & 조명 (프리셋 무눈부심 조명 적용)
+    const lighting = this.envHandle.lighting;
+    const isNight = lighting.isNight;
+    this.scene.fog = new THREE.Fog(lighting.fogColor, lighting.fogNear, lighting.fogFar);
+    this.scene.environmentIntensity = isNight ? 0.24 : 0.3;
+    this.ambientLight.color.setHex(lighting.ambientColor);
+    this.ambientLight.intensity = lighting.ambientIntensity;
+    this.hemiLight.color.setHex(lighting.hemiSky);
+    this.hemiLight.groundColor.setHex(lighting.hemiGround);
+    this.hemiLight.intensity = lighting.hemiIntensity;
 
     const cx = gridConfig.width * 0.5;
     const cy = gridConfig.height * 0.5;
     const sunDir = this.envHandle.sunDirection;
-    this.sunLight.color.setHex(envPal.sunColor);
-    this.sunLight.intensity = envPal.sunIntensity;
+    this.sunLight.color.setHex(lighting.sunColor);
+    this.sunLight.intensity = lighting.sunIntensity;
     this.sunLight.position.set(
       cx + sunDir.x * 42,
       cy + sunDir.y * 42,
@@ -257,7 +258,7 @@ export class StagePreview3D {
       cy + 12,
       -sunDir.z * 28,
     );
-    this.fillLight.intensity = envPal.isNight ? 0.22 : 0.35;
+    this.fillLight.intensity = lighting.fillIntensity;
 
     // 4. 고정 핀(앵커), 도착 깃발, 대기 트럭
     const anchors = buildAnchors3D(this.level, gridConfig.height, this.themeId);

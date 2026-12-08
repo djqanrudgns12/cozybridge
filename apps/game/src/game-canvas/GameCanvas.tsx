@@ -8,6 +8,7 @@ import {
 import { Button, Radio, RadioGroup, Switch } from '@headlessui/react';
 import type { LessonGuideSegment, LevelDefinition } from '@cozybridge/content';
 import { useTheme } from '../styles/ThemeContext';
+import { getSceneryPresetForLevel } from './scenery-presets';
 import {
   createGameCanvas,
   BuildScene,
@@ -222,25 +223,32 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
           </div>
         )}
 
-        {/* 좌하단 미니멀 범례 캡슐 */}
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-3 rounded-full bg-craft-surface/92 border border-craft-border px-4 py-2 text-xs font-bold text-craft-muted shadow-xs backdrop-blur-xs">
-          <span className="flex items-center gap-1.5 text-craft-ink">
-            <span className="h-2.5 w-2.5 rounded-full bg-craft-amber" />
-            고정 핀
-          </span>
-          <span className="text-craft-border-strong">|</span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-craft-sage" />
-            안전
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-craft-amber" />
-            주의
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-craft-danger" />
-            위험
-          </span>
+        {/* 좌하단 풍경 배지 & 미니멀 범례 캡슐 */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-col items-start gap-1.5">
+          {level && (
+            <div className="rounded-full bg-craft-surface/90 border border-craft-border px-3 py-1 text-[11px] font-extrabold text-craft-ink shadow-xs backdrop-blur-xs">
+              {getSceneryPresetForLevel(level.id).categoryLabel} · {getSceneryPresetForLevel(level.id).name}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 rounded-full bg-craft-surface/92 border border-craft-border px-4 py-2 text-xs font-bold text-craft-muted shadow-xs backdrop-blur-xs">
+            <span className="flex items-center gap-1.5 text-craft-ink">
+              <span className="h-2.5 w-2.5 rounded-full bg-craft-amber" />
+              고정 핀
+            </span>
+            <span className="text-craft-border-strong">|</span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-craft-sage" />
+              안전
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-craft-amber" />
+              주의
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-craft-danger" />
+              위험
+            </span>
+          </div>
         </div>
 
         {/* 우하단 3D 카메라 시점 컨트롤 & 360° 회전 조작 (Tailwind + Headless UI) */}

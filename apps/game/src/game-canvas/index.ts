@@ -17,4 +17,11 @@ export {
   snapToNearestGrid,
   calculateSnapRadius,
 } from './coordinate-system';
+export {
+  SCENERY_PRESETS_22,
+  SCENERY_CATEGORY_LABELS,
+  getSceneryPresetForLevel,
+  type SceneryCategory,
+  type SceneryPreset,
+} from './scenery-presets';
 export type { ViewportState, WorldPoint } from './coordinate-system';

@@ -277,7 +277,7 @@ export class BuildScene {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.92;
+      renderer.toneMappingExposure = 0.86;
 
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
@@ -315,6 +315,7 @@ export class BuildScene {
     }
     if (!this.isMounted) return;
     this.rebuildEnvironment();
+    this.applyLightsAndFog();
     this.rebuildGrid();
     this.rebuildAnchorsAndFlag();
     this.rebuildWaitingTruck();
@@ -646,21 +647,28 @@ export class BuildScene {
   private applyLightsAndFog() {
     const envPal = ENV_3D_PALETTES[this.themeId] ?? ENV_3D_PALETTES.craft;
     const pal = CANVAS_PALETTES[this.themeId] ?? CANVAS_PALETTES.craft;
+    const lighting = this.envHandle?.lighting;
+    const isNight = lighting?.isNight ?? envPal.isNight;
 
-    this.threeScene.fog = new THREE.Fog(envPal.fogColor, 78, 280);
+    this.threeScene.fog = new THREE.Fog(
+      lighting?.fogColor ?? envPal.fogColor,
+      lighting?.fogNear ?? 62,
+      lighting?.fogFar ?? 205,
+    );
+    this.threeScene.environmentIntensity = isNight ? 0.24 : 0.3;
 
-    this.ambientLight.color.setHex(envPal.ambientColor);
-    this.ambientLight.intensity = envPal.ambientIntensity;
+    this.ambientLight.color.setHex(lighting?.ambientColor ?? envPal.ambientColor);
+    this.ambientLight.intensity = lighting?.ambientIntensity ?? envPal.ambientIntensity;
 
-    this.hemiLight.color.setHex(envPal.hemiSky);
-    this.hemiLight.groundColor.setHex(envPal.hemiGround);
-    this.hemiLight.intensity = envPal.isNight ? 0.5 : 0.65;
+    this.hemiLight.color.setHex(lighting?.hemiSky ?? envPal.hemiSky);
+    this.hemiLight.groundColor.setHex(lighting?.hemiGround ?? envPal.hemiGround);
+    this.hemiLight.intensity = lighting?.hemiIntensity ?? (isNight ? 0.44 : 0.52);
 
     const cx = this.gridConfig.width * 0.5;
     const cy = this.gridConfig.height * 0.5;
-    const sunDir = this.envHandle?.sunDirection ?? new THREE.Vector3(0.4, 0.5, 0.7).normalize();
-    this.sunLight.color.setHex(envPal.sunColor);
-    this.sunLight.intensity = envPal.sunIntensity;
+    const sunDir = this.envHandle?.sunDirection ?? new THREE.Vector3(0.45, 0.58, 0.68).normalize();
+    this.sunLight.color.setHex(lighting?.sunColor ?? envPal.sunColor);
+    this.sunLight.intensity = lighting?.sunIntensity ?? envPal.sunIntensity;
     this.sunLight.position.set(
       cx + sunDir.x * 46,
       cy + sunDir.y * 46,
@@ -686,7 +694,7 @@ export class BuildScene {
       cy + 14,
       -sunDir.z * 30,
     );
-    this.fillLight.intensity = envPal.isNight ? 0.22 : 0.35;
+    this.fillLight.intensity = lighting?.fillIntensity ?? (isNight ? 0.2 : 0.24);
 
     this.sharedNodeBoltMat.color.setHex(pal.nodeInner);
     this.sharedNodeCapMat.color.setHex(pal.nodeOuter);
@@ -890,7 +898,7 @@ export class BuildScene {
     const targetX = this.gridConfig.width * 0.5;
     const targetY = this.gridConfig.height * 0.43;
 
-    const targetAz = mode === 'iso3d' ? -0.54 : 0;
+    const targetAz = mode === 'iso3d' ? -0.44 : 0;
     // 360도 회전 후 복귀 시 최단 각도 경로로 돌아오도록 현재 각도를 정규화
     let diff = (this.camCurrent.azimuth - targetAz) % (Math.PI * 2);
     if (diff > Math.PI) diff -= Math.PI * 2;
@@ -900,17 +908,17 @@ export class BuildScene {
     if (mode === 'iso3d') {
       this.camTarget = {
         azimuth: targetAz,
-        elevation: 0.37,
-        distance: baseDist * 1.04,
+        elevation: 0.32,
+        distance: baseDist * 1.08,
         targetX,
-        targetY: targetY - 0.3,
+        targetY: targetY - 0.25,
         targetZ: 0,
       };
     } else {
       this.camTarget = {
         azimuth: targetAz,
-        elevation: 0.08,
-        distance: baseDist * 1.0,
+        elevation: 0.1,
+        distance: baseDist * 1.04,
         targetX,
         targetY: this.gridConfig.height * 0.45,
         targetZ: 0,
