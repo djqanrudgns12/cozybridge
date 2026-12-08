@@ -40,7 +40,8 @@ describe('22종 스테이지 맞춤형 3D 풍경 프리셋 & 시안 도감 검�
           false,
         );
         expect(handle.preset.levelId).toBe(level.id);
-        expect(handle.lighting.sunIntensity).toBeLessThanOrEqual(1.55);
+        expect(handle.lighting.sunIntensity).toBeLessThanOrEqual(1.8);
+        expect(handle.lighting.ambientIntensity).toBeGreaterThanOrEqual(0.35);
         expect(handle.group.children.length).toBeGreaterThan(0);
 
         handle.update(1.2, 0.016);

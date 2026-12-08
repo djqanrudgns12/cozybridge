@@ -1290,13 +1290,13 @@ export function resolveThemedSceneryPalette(
       cloudColor: 0x33476b,
       fogColor: 0x111d36,
       sunColor: 0xbdd5f7,
-      sunIntensity: 0.92,
+      sunIntensity: 1.12,
       ambientColor: 0x6f91c2,
-      ambientIntensity: 0.28,
+      ambientIntensity: 0.38,
       hemiSky: 0x2d446e,
       hemiGround: 0x181f2b,
-      hemiIntensity: 0.44,
-      fillIntensity: 0.2,
+      hemiIntensity: 0.56,
+      fillIntensity: 0.28,
       grassTop: lerpHex(base.grassTop, 0x1e2e24, 0.65),
       grassDeep: lerpHex(base.grassDeep, 0x16221b, 0.7),
       cliffMain: lerpHex(base.cliffMain, 0x2a313d, 0.65),
@@ -1314,27 +1314,31 @@ export function resolveThemedSceneryPalette(
     };
   }
 
+  const lifted = {
+    ...base,
+    sunIntensity: base.sunIntensity * 1.14,
+    ambientIntensity: base.ambientIntensity * 1.38,
+    hemiIntensity: base.hemiIntensity * 1.26,
+    fillIntensity: base.fillIntensity * 1.45,
+    isNight: false,
+  };
+
   if (themeId === 'architect') {
     return {
-      ...base,
-      sunIntensity: base.sunIntensity * 0.94,
+      ...lifted,
+      sunIntensity: lifted.sunIntensity * 0.94,
       fogColor: lerpHex(base.fogColor, 0xd8e1ea, 0.22),
-      isNight: false,
     };
   }
 
   if (themeId === 'tactile') {
     return {
-      ...base,
-      sunIntensity: base.sunIntensity * 1.03,
-      isNight: false,
+      ...lifted,
+      sunIntensity: lifted.sunIntensity * 1.03,
     };
   }
 
-  return {
-    ...base,
-    isNight: false,
-  };
+  return lifted;
 }
 
 function lerpHex(hexA: number, hexB: number, t: number): number {

@@ -277,7 +277,7 @@ export class BuildScene {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.86;
+      renderer.toneMappingExposure = 0.98;
 
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
@@ -655,7 +655,7 @@ export class BuildScene {
       lighting?.fogNear ?? 62,
       lighting?.fogFar ?? 205,
     );
-    this.threeScene.environmentIntensity = isNight ? 0.24 : 0.3;
+    this.threeScene.environmentIntensity = isNight ? 0.34 : 0.45;
 
     this.ambientLight.color.setHex(lighting?.ambientColor ?? envPal.ambientColor);
     this.ambientLight.intensity = lighting?.ambientIntensity ?? envPal.ambientIntensity;

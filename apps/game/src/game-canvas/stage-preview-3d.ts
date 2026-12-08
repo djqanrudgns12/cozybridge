@@ -96,7 +96,7 @@ export class StagePreview3D {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.86;
+      renderer.toneMappingExposure = 0.98;
 
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
@@ -222,7 +222,7 @@ export class StagePreview3D {
     const lighting = this.envHandle.lighting;
     const isNight = lighting.isNight;
     this.scene.fog = new THREE.Fog(lighting.fogColor, lighting.fogNear, lighting.fogFar);
-    this.scene.environmentIntensity = isNight ? 0.24 : 0.3;
+    this.scene.environmentIntensity = isNight ? 0.34 : 0.45;
     this.ambientLight.color.setHex(lighting.ambientColor);
     this.ambientLight.intensity = lighting.ambientIntensity;
     this.hemiLight.color.setHex(lighting.hemiSky);
